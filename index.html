@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Package Lookup</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+  body { font-family: -apple-system, sans-serif; padding: 20px; max-width: 480px; margin: auto; }
+  button, input, label { font-size: 20px; width: 100%; padding: 14px; margin-top: 12px; box-sizing: border-box; }
+  .btn { background: #004B87; color: white; border: none; border-radius: 10px; text-align: center; display: block; text-decoration: none; }
+  #status { margin-top: 12px; color: #555; }
+</style>
+</head>
+<body>
+<h2>Package Lookup</h2>
+<label class="btn" for="photo">Take Photo</label>
+<input type="file" id="photo" accept="image/*" capture="environment" style="display:none">
+<div id="status">Take a photo of the scanner screen.</div>
+<input type="text" id="num" inputmode="numeric" placeholder="Tracking number">
+<a class="btn" id="go" href="#">Track on USPS</a>
+
+<script>
+const photo = document.getElementById('photo');
+const num = document.getElementById('num');
+const go = document.getElementById('go');
+const status = document.getElementById('status');
+
+function updateLink() {
+  const n = num.value.replace(/\D/g, '');
+  go.href = 'https://tools.usps.com/go/TrackConfirmAction?tLabels=' + n;
+}
+num.addEventListener('input', updateLink);
+
+photo.addEventListener('change', async () => {
+  const file = photo.files[0];
+  if (!file) return;
+  status.textContent = 'Reading the photo...';
+  const result = await Tesseract.recognize(file, 'eng');
+  const digits = result.data.text.replace(/\D/g, '');
+  let match = digits.match(/9334\d{18}/) || digits.match(/9\d{21}/);
+  if (match) {
+    num.value = match[0];
+    status.textContent = 'Found it. Check the digits, then tap Track.';
+  } else {
+    num.value = digits;
+    status.textContent = 'Not sure about that one. Fix the number, then tap Track.';
+  }
+  updateLink();
+});
+</script>
+</body>
+</html>
